@@ -1,6 +1,7 @@
 import hashlib
 import os
 import re
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +9,9 @@ import psycopg
 import pytest
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
+
+from localrag.config import Settings
+from localrag.db import connect, ensure_schema, reset
 
 EXAMPLES_DIR = Path(__file__).resolve().parents[1] / "examples"
 DEFAULT_TEST_DATABASE_URL = "postgresql://localrag:localrag@localhost:5433/localrag_test"
@@ -55,3 +59,22 @@ class BagOfWordsEmbedder:
             norm = np.linalg.norm(v)
             vectors.append((v / norm if norm else v).tolist())
         return vectors
+
+
+@pytest.fixture
+def env(test_database_url, tmp_path):
+    """Tyhjä testikanta, testiembedder ja demokorpuksen kopio väliaikaishakemistossa."""
+    embedder = BagOfWordsEmbedder()
+    settings = Settings(
+        _env_file=None,
+        database_url=test_database_url,
+        embedding_model=embedder.model,
+        embedding_dim=embedder.dim,
+    )
+    conn = connect(settings)
+    reset(conn)
+    ensure_schema(conn, settings)
+    docs = tmp_path / "docs"
+    shutil.copytree(EXAMPLES_DIR / "docs", docs)
+    yield settings, conn, embedder, docs
+    conn.close()

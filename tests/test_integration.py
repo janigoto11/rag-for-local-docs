@@ -1,39 +1,19 @@
 """Integraatiotestit oikeaa Postgres + pgvector -kantaa vasten, ilman Ollamaa."""
 
-import shutil
 from pathlib import Path
 
 import pytest
 
 from localrag import mcp_server
-from localrag.config import Settings
-from localrag.db import SchemaMismatchError, connect, ensure_schema, reset
+from localrag.db import SchemaMismatchError, ensure_schema
 from localrag.indexer import index_root
 from localrag.search import hybrid_search
 
-from .conftest import EXAMPLES_DIR, BagOfWordsEmbedder
+from .conftest import EXAMPLES_DIR
 
 pytestmark = pytest.mark.integration
 
 EXAMPLE_FILES = sorted(p.name for p in (EXAMPLES_DIR / "docs").iterdir() if p.is_file())
-
-
-@pytest.fixture
-def env(test_database_url, tmp_path):
-    embedder = BagOfWordsEmbedder()
-    settings = Settings(
-        _env_file=None,
-        database_url=test_database_url,
-        embedding_model=embedder.model,
-        embedding_dim=embedder.dim,
-    )
-    conn = connect(settings)
-    reset(conn)
-    ensure_schema(conn, settings)
-    docs = tmp_path / "docs"
-    shutil.copytree(EXAMPLES_DIR / "docs", docs)
-    yield settings, conn, embedder, docs
-    conn.close()
 
 
 def _top_file(settings, conn, embedder, query: str, **kwargs) -> str:

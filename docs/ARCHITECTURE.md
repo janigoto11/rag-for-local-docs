@@ -194,6 +194,27 @@ silloin hakea useaan kertaan eri sanoin, rajata haun kansioon ja lukea koko doku
 yksittäiset palat eivät riitä. Esimerkiksi "tee yhteenveto kaikista sopimuksista" ei onnistu
 pelkällä palahaulla, mutta onnistuu, kun agentti voi listata ja lukea tiedostoja.
 
+### Kun taustapalvelu ei toimi
+
+MCP-palvelimen käyttäjä ei voi itse korjata tilannetta, jossa tietokanta tai Ollama on alhaalla,
+joten virhe kerrotaan kahdelle lukijalle eri tavalla:
+
+- **Agentille** palautetaan viesti, joka kertoo mikä ei toimi ("tietokantaan ei saada yhteyttä"),
+  että vika on ylläpidon puolella ja että uusi yritys myöhemmin voi onnistua. Viesti myös kieltää
+  vastaamasta dokumenttien sisällöstä ilman hakutuloksia. Muuten kielimalli voi täyttää aukon
+  omalla tiedollaan, ja käyttäjä luulee vastauksen tulevan dokumenteista.
+- **Ylläpitäjälle** kirjataan palvelimen lokiin tekninen syy ja korjausohje.
+
+Viestit pitää nostaa MCP SDK:n `ToolError`-poikkeuksena. Muiden poikkeusten sisällön SDK piilottaa
+agentilta, jolloin agentti näkisi vain tekstin "Error executing tool search_documents" tietämättä
+syytä.
+
+Palvelin avaa yhteydet vasta ensimmäisessä haussa ja yrittää uudelleen jokaisella kutsulla, joten
+kun palvelut käynnistetään, haku toimii ilman että agentin sessiota tarvitsee avata uudelleen. Jos
+reranker-malli ei ole käytettävissä, haku palauttaa tulokset ilman uudelleenjärjestystä: heikompi
+tulos on parempi kuin ei tulosta. Jos indeksoitu tiedosto on poistettu levyltä, agentti saa tiedon
+siitä.
+
 ## Keskeiset valinnat
 
 | Valinta | Vaihtoehto | Miksi näin |
