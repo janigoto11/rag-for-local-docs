@@ -1,0 +1,140 @@
+# Vaikeammat eval-kysymykset demokorpukselle (examples/docs). Täydentää tiedostoa
+# examples/questions.yaml, jonka kysymykset menevät jo lähes kaikki läpi.
+#
+#   uv run localrag eval examples/questions-hard.yaml -k 3
+#
+# Kysymykset on muotoiltu niin, että ne erottelevat hakuvaihtoehtoja:
+# - arkikieli: kysymyksessä ei ole dokumentin avainsanoja
+# - taivutus: kysymyksen sanamuodot eroavat dokumentin muodoista
+# - kielten välinen haku: kysymys ja dokumentti eri kielillä
+# - versiot: vain voimassa oleva lomakäytäntö 2026 kelpaa myös dokumenttitasolla
+# - harhautus: korpuksessa on samaa sanastoa käyttävä väärä dokumentti
+#
+# expected:      tiedostonimen osamerkkijonoja; dokumenttitason osuma, mikä tahansa kelpaa
+# expected_text: vastauksen sisältävä tekstinpätkä tai lista pätkiä; palatason osuma, jos
+#                jokin k:n parhaasta palasta sisältää jonkin niistä
+
+# Arkikieli: kysymys ei käytä dokumentin sanoja
+- question: "Mitä teen, jos kännykkäni katoaa?"
+  expected: ["tietoturvaohje"]
+  expected_text: "2 tunnin kuluessa"
+- question: "Voinko käsitellä asiakkaan tiedostoja kotikoneellani?"
+  expected: ["tietoturvaohje"]
+  expected_text: "henkilökohtaisille laitteille"
+- question: "Kuinka nopeasti kone menee itsestään lukkoon?"
+  expected: ["tietoturvaohje"]
+  expected_text: "5 minuutin"
+- question: "Mitä teen, jos epäilen koneessani olevan viruksen?"
+  expected: ["tietoturvaohje"]
+  expected_text: "irrota se verkosta"
+- question: "Voinko ladata sähköautoani töissä?"
+  expected: ["perehdytys-ukk"]
+  expected_text: "latauspaikkoja on kaksi"
+- question: "Minä päivänä liksa tulee tilille?"
+  expected: ["perehdytys-ukk"]
+  expected_text: "viimeisenä pankkipäivänä"
+- question: "Olen kipeänä, kenelle kerron?"
+  expected: ["perehdytys-ukk"]
+  expected_text: "ennen työpäivän alkua"
+- question: "Kuinka kauan minulla on aikaa hakea matkakuluni takaisin?"
+  expected: ["matkustusohje"]
+  expected_text: "30 päivän kuluessa"
+- question: "Saanko lentää bisnesluokassa kuuden tunnin lennolla?"
+  expected: ["matkustusohje"]
+  expected_text: "premium economy"
+- question: "Kuinka paljon etukäteen junaliput pitää ostaa?"
+  expected: ["matkustusohje"]
+  expected_text: "vähintään 7 päivää"
+- question: "Maksetaanko minulle, jos ajan omalla autolla asiakkaalle?"
+  expected: ["matkustusohje"]
+  expected_text: "kilometrikorvaus"
+
+# Harhautus: samaa sanastoa on myös väärässä dokumentissa
+# Tarkoituksella kaksitulkintainen: myös matkustusohjeen päiväraha on "rahaa ruokaan
+# päivässä". Odotettu vastaus on tavallisen työpäivän lounasetu. Jos haku valitsee
+# päivärahan, kyse on kysymyksen epäselvyydestä eikä varsinaisesta hakuvirheestä.
+- question: "Paljonko saan rahaa ruokaan päivässä?"
+  expected: ["perehdytys-ukk"]
+  expected_text: "13,50 euroa"
+- question: "Korvataanko viini asiakasillallisella?"   # matkustusohje, ei lomakäytäntö
+  expected: ["matkustusohje"]
+  expected_text: "Alkoholia ei korvata"
+- question: "Laajentaako Virvatuli Revontulen käyttöä Ruotsiin?"   # päätös, ei kattavuus
+  expected: ["kokousmuistio"]
+  expected_text: "laajentamisesta Ruotsiin"
+- question: "Mikä on tietoturvaan liittyvien ilmoitusten puhelinnumero?"   # ei IT-tuen 2100
+  expected: ["tietoturvaohje"]
+  expected_text: "2112"
+
+# Taivutus: sanat eri muodossa kuin dokumentissa
+- question: "Mihin mennessä lomarahan vaihtamisesta vapaaksi pitää sopia?"
+  expected: ["lomakaytanto-2026"]
+  expected_text: "lomarahan voi vaihtaa vapaaksi"
+- question: "Kuinka suuria hyvityksiä käytettävyyden alittumisesta maksetaan?"
+  expected: ["palvelusopimus-virvatuli"]
+  expected_text: "5 % kuukausimaksusta"
+- question: "Mihin asti määräaikaiset testaajat palkataan?"
+  expected: ["kokousmuistio"]
+  expected_text: "30.6.2027 asti"
+- question: "Paljonko lisärahaa budjettiin myönnettiin?"
+  expected: ["kokousmuistio"]
+  expected_text: "45 000 eurolla"
+- question: "Kenen viranomaisilmoituksesta tietosuojapoikkeamissa päätetään?"
+  expected: ["tietoturvaohje"]
+  expected_text: "72 tunnin"
+
+# Kielten välinen haku: englanninkielinen kysymys, suomenkielinen dokumentti
+- question: "How fast must the provider respond if an important feature stops working?"
+  expected: ["palvelusopimus-virvatuli"]
+  expected_text: "4 tuntia arkisin"
+- question: "What is the monthly fee in the Virvatuli agreement?"
+  expected: ["palvelusopimus-virvatuli"]
+  expected_text: "4 200 euroa"
+- question: "When will Revontuli 3.0 be released?"
+  expected: ["kokousmuistio"]
+  expected_text: "2.2.2027"
+- question: "Who took the minutes at the steering group meeting?"
+  expected: ["kokousmuistio"]
+  expected_text: "Pekka Demola"
+- question: "Is multi-factor authentication required for email?"
+  expected: ["tietoturvaohje"]
+  expected_text: "Monivaiheinen tunnistautuminen on pakollinen"
+
+# Kielten välinen haku: suomenkielinen kysymys, englanninkielinen dokumentti
+- question: "Kuinka monta pysähdyspaikkaa yhteen optimointiin voi syöttää?"
+  expected: ["revontuli-product-overview"]
+  expected_text: "2,000 stops"
+- question: "Mitä tapahtuu, jos rajapintaan lähetetään liikaa pyyntöjä?"
+  expected: ["revontuli-product-overview"]
+  expected_text: "HTTP status 429"
+- question: "Paljonko Pro-paketti maksaa kuukaudessa?"
+  expected: ["revontuli-product-overview"]
+  expected_text: "2,400 EUR"
+- question: "Milloin Tanska tulee mukaan palvelun piiriin?"
+  expected: ["revontuli-product-overview"]
+  expected_text: "second half of 2027"
+- question: "Tukeeko reittioptimointi kylmäkuljetusautoja?"
+  expected: ["revontuli-product-overview"]
+  expected_text: "refrigerated trucks"
+
+# Kaksi dokumenttia vastaa: kumpi tahansa kelpaa
+- question: "Kuinka kauan reittitietoja säilytetään?"
+  expected: ["revontuli-product-overview", "palvelusopimus-virvatuli"]
+  expected_text: ["retained for 90 days", "poistetaan 90 päivän kuluttua"]
+- question: "Mikä on Lumikon toimiston osoite?"
+  expected: ["perehdytys-ukk", "palvelusopimus-virvatuli"]
+  expected_text: "Esimerkkikatu 5"
+
+# Versiot: vain voimassa oleva lomakäytäntö 2026 kelpaa
+- question: "Kuinka pitkän yhtenäisen kesäloman saan pitää?"
+  expected: ["lomakaytanto-2026"]
+  expected_text: "enintään 4 viikkoa"
+- question: "Voiko lomapäiviä säästää myöhemmäksi?"
+  expected: ["lomakaytanto-2026"]
+  expected_text: "voi säästää säästövapaaksi"
+- question: "Kenelle kesälomatoiveet ilmoitetaan?"
+  expected: ["lomakaytanto-2026"]
+  expected_text: "HR-järjestelmä Lumoon"
+- question: "Onko hiihtolomaviikoille etusijaa jollakulla?"
+  expected: ["lomakaytanto-2026"]
+  expected_text: "pienten lasten vanhemmille"

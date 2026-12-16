@@ -32,7 +32,8 @@ Kummallekin tasolle lasketaan kaksi lukua:
 ## Aineisto
 
 Demoaineisto (`examples/docs`) on kuvitteellisen Lumikko Demo Oy:n kahdeksan dokumenttia
-(markdown, teksti ja PDF), yhteensä 30 palaa. Kysymyksiä on 16, ja ne on jaettu tyypin mukaan:
+(markdown, teksti ja PDF), yhteensä 30 palaa. Perusjoukossa (`examples/questions.yaml`) on 16
+kysymystä, ja ne on jaettu tyypin mukaan:
 
 - **täsmätermit**, jotka löytyvät jo tekstihaulla (esim. "Lumikko-Guest")
 - **eri sanoin muotoillut** kysymykset, jotka vaativat merkityksen ymmärtämistä
@@ -94,6 +95,50 @@ rerankeria kesti 0,6 sekuntia.
 
 **Tulos.** Laatu pysyi täsmälleen samana, ja aika puolittui.
 
+## Vaikeampi kysymysjoukko
+
+Vaiheen 4 jälkeen perusjoukko ei enää erotellut muutoksia: kaikki kysymykset menivät läpi.
+Siksi demoaineistolle tehtiin toinen, vaikeampi joukko (`examples/questions-hard.yaml`, 36
+kysymystä). Kysymykset on muotoiltu niin, että helppo osuma ei riitä:
+
+- **arkikieli**: kysymyksessä ei ole dokumentin avainsanoja ("Minä päivänä liksa tulee tilille?")
+- **harhautus**: samaa sanastoa on myös väärässä dokumentissa
+- **taivutus**: sanat eri muodossa kuin dokumentissa
+- **kielten välinen haku** kumpaankin suuntaan
+- **kaksi oikeaa dokumenttia**: kumpi tahansa kelpaa
+- **versiot**: vain voimassa oleva lomakäytäntö 2026 kelpaa myös dokumenttitasolla
+
+Joukolla mitataan myös k = 1, koska 30 palan aineistossa kolme parasta tulosta on jo kymmenesosa
+koko aineistosta. Kahdessa dokumentissa on vain yksi pala, joten niissä dokumentti- ja palataso
+ovat samat.
+
+### Lähtötaso (joulukuu 2026)
+
+Asetukset kuten vaiheessa 4 (bge-m3, täytesanojen poisto, reranker 10 ehdokkaalla).
+
+| Asetus | Dok. hit | Dok. MRR | Pala hit | Pala MRR |
+| --- | --- | --- | --- | --- |
+| Reranker, k = 3 | 1,00 | 0,93 | 1,00 | 0,93 |
+| Reranker, k = 1 | 0,86 | 0,86 | 0,86 | 0,86 |
+| Ilman rerankeria, k = 3 | 0,94 | 0,75 | 0,86 | 0,69 |
+
+Reranker nostaa palatason MRR:n 0,69:stä 0,93:een. Vaikeampi joukko erottelee asetuksia
+selvästi paremmin kuin perusjoukko, jossa ero rerankerin kanssa ja ilman sitä on pienempi.
+
+### Ohilyönnit, k = 1 ja reranker
+
+| Kysymys | Sijalla 1 | Syy |
+| --- | --- | --- |
+| Minä päivänä liksa tulee tilille? | palvelusopimus | **Sanasto**: slangisana "liksa" ei yhdisty palkkaan; sopimuksen maksuehdot osuvat sanoihin "tilille" ja "maksu" |
+| Who took the minutes at the steering group meeting? | tuotekuvaus | **Kielten välinen vinouma**: englanninkielisessä tuotekuvauksessa lukee "steering group minutes", vastaus on suomenkielisessä muistiossa |
+| Tukeeko reittioptimointi kylmäkuljetusautoja? | palvelusopimus | **Kielten välinen vinouma**: suomenkielinen kysymys suosii suomenkielistä dokumenttia samasta aiheesta. Ilman rerankeria oikea vastaus oli sijalla 1 |
+| Kuinka pitkän yhtenäisen kesäloman saan pitää? | lomakäytäntö 2025 | **Versiot**: haku ei tiedä, että vuoden 2026 ohje korvaa vanhan. Ilman rerankeria oikea versio oli sijalla 1 sattumalta |
+| Paljonko saan rahaa ruokaan päivässä? | matkustusohje | **Kysymys on kaksitulkintainen**: myös päiväraha on rahaa ruokaan. Ei hakuvirhe |
+
+Kaikki varsinaiset virheet kuuluvat tunnettuihin rajoitteisiin (ks. [ROADMAP.md](ROADMAP.md)),
+joten joukko mittaa juuri niitä asioita, joita on tarkoitus parantaa. Kaksi tapausta osoittaa,
+että reranker voi myös huonontaa yksittäistä tulosta, vaikka se parantaa kokonaisuutta selvästi.
+
 ## Hakuaika
 
 Mitattu komennolla `localrag search --timing`, 10 ehdokasta:
@@ -118,8 +163,10 @@ haut maksavat vain pisteytyksen.
 - **Kysymykset ja dokumentit on kirjoitettu samaan aikaan**, joten kysymykset sopivat
   dokumentteihin todennäköisesti paremmin kuin oikeassa käytössä. Tulokset ovat siksi
   luultavasti optimistisia.
-- **Demo ei enää erottele parannuksia.** Kun kaikki kysymykset menevät läpi, uusien muutosten
-  vaikutusta ei näe. Seuraava mittari on oma kysymysjoukko omista dokumenteista.
+- **Perusjoukko ei enää erottele parannuksia.** Kun kaikki kysymykset menevät läpi, uusien
+  muutosten vaikutusta ei näe. Siksi muutokset mitataan jatkossa vaikeammalla joukolla
+  (k = 1 ja k = 3). Pienen aineiston takia myös se voi täyttyä; silloin seuraava askel on
+  kasvattaa aineistoa harhautusdokumenteilla.
 - **Ehdokasmäärää ei ole testattu isolla indeksillä.** Demossa 10 ehdokasta kattaa kolmanneksen
   kaikista paloista. Isommassa indeksissä oikea pala voi jäädä ehdokasjoukon ulkopuolelle.
 
