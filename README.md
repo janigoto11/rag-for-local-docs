@@ -138,7 +138,25 @@ Embedding-mallin vaihto: päivitä `.env`, aja `uv run localrag reset -y` ja ind
 | docx, pptx, xlsx, html | docling (`uv sync --extra docling`) |
 
 Piilotiedostot ja -hakemistot sekä tyypilliset build- ja riippuvuushakemistot
-(`node_modules`, `dist`, `venv` ym.) ohitetaan.
+(`node_modules`, `dist`, `venv`, `site-packages` ym.) ohitetaan. Python- ja conda-ympäristöt
+sekä välimuistihakemistot tunnistetaan myös sisällöstä (`pyvenv.cfg`, `conda-meta`,
+`CACHEDIR.TAG`), joten ne ohitetaan nimestä riippumatta.
+
+Lisää ohituksia voi kirjoittaa indeksoitavan hakemiston juureen tiedostoon `.localragignore`,
+yksi fnmatch-kuvio riviä kohden:
+
+```
+# nimi millä tahansa tasolla (tiedosto tai hakemisto)
+*.log
+arkisto
+# vain hakemistot
+luonnokset/
+# polku indeksoitavan hakemiston juuresta
+vanhat/2019/*
+/muistiinpanot.txt
+```
+
+Kun ohituksia lisätään, seuraava `localrag index` poistaa ohitetut tiedostot indeksistä.
 
 ## Käyttö Claude Desktopista ja Claude Codesta (MCP)
 

@@ -36,6 +36,14 @@ haun kautta saa.
 `indexer.py` käy annetun hakemiston läpi ja ohittaa piilotiedostot sekä tyypilliset
 build- ja riippuvuushakemistot (`node_modules`, `dist`, `venv` ym.).
 
+Pelkkä nimilista ei riitä, koska virtuaaliympäristön nimi voi olla mikä tahansa. Muuten
+indeksiin voi päätyä esimerkiksi numpyn lähdekoodia ympäristöstä, jonka nimi ei ole listalla,
+ja kirjastojen tiedostot heikentävät hakutuloksia. Siksi hakemisto ohitetaan myös sisällön
+perusteella: `pyvenv.cfg` (Python-virtuaaliympäristö), `conda-meta` (conda) ja `CACHEDIR.TAG`
+(välimuistihakemistojen standardimerkintä). Käyttäjä voi lisätä omia ohituksia
+`.localragignore`-tiedostoon. Se tukee fnmatch-kuvioita eikä koko gitignore-syntaksia, jotta
+riippuvuuksia ei tarvita. Ohitetut hakemistot kirjataan lokiin syineen.
+
 Indeksointi on inkrementaalista eli uusintakerralla käsitellään vain muuttuneet tiedostot:
 
 - Jos tiedoston muokkausaika ja koko ovat samat kuin viimeksi, tiedosto ohitetaan heti.

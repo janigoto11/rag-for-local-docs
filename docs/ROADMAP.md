@@ -3,6 +3,8 @@
 ## Valmiina
 
 - **Indeksointi**: markdown, teksti, lähdekoodi ja PDF; inkrementaalinen päivitys ja poistot.
+  Virtuaaliympäristöt ja välimuistit ohitetaan nimestä riippumatta, ja omat ohitukset voi
+  kirjoittaa `.localragignore`-tiedostoon.
 - **Hybridihaku**: vektorihaku ja tekstihaku yhdistettynä RRF:llä, täytesanat poistettuna.
 - **Reranker**: paikallinen monikielinen cross-encoder parantaa tulosten järjestystä.
 - **MCP-palvelin**: Claude Desktop ja Claude Code voivat hakea, listata ja lukea dokumentteja.
@@ -38,9 +40,6 @@ Toteutuksen kuvaus: [ARCHITECTURE.md](ARCHITECTURE.md). Mittaukset: [MEASUREMENT
 2. **Suomen taivutus tekstihakuun**: vaihtoehtoina merkkijonojen osittainen vertailu
    (`pg_trgm`) tai sanojen perusmuotoistus (esim. Voikko). Vaikutus mitataan vaikeammalla
    kysymysjoukolla.
-3. **Hakemistojen ohitus indeksoinnissa**: indeksiin päätyi kirjastojen lähdekoodia (esim.
-   numpyn tiedostoja) hakemistoista, joita `IGNORED_DIRS` ei tunnista. Vaihtoehtoina nimien
-   lisääminen listaan tai `.gitignore`- tai `.localragignore`-tiedoston tuki.
 
 ## Myöhemmin
 

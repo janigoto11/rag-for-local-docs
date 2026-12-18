@@ -63,6 +63,21 @@ def test_reindex_processes_only_changes(env):
     assert not any(p.endswith("lomakaytanto-2025.txt") for p in paths)
 
 
+def test_reindex_removes_newly_ignored_files(env):
+    """Kun hakemisto lisätään .localragignoreen, uudelleenindeksointi poistaa sen tiedostot."""
+    settings, conn, embedder, docs = env
+    (docs / "vanhat").mkdir()
+    (docs / "vanhat" / "vanha-ohje.md").write_text("# Vanha ohje\n\nEi enää voimassa.\n")
+    first = index_root(conn, docs, settings, embedder)
+    assert first.indexed == len(EXAMPLE_FILES) + 1
+
+    (docs / ".localragignore").write_text("vanhat/\n")
+    again = index_root(conn, docs, settings, embedder)
+    assert (again.indexed, again.removed) == (0, 1)
+    paths = [r["path"] for r in conn.execute("SELECT path FROM documents")]
+    assert not any("/vanhat/" in p for p in paths)
+
+
 @pytest.mark.parametrize(
     ("query", "expected"),
     [

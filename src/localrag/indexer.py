@@ -1,5 +1,6 @@
 """Hakemistopuun inkrementaalinen indeksointi."""
 
+import fnmatch
 import hashlib
 import logging
 import os
@@ -21,12 +22,80 @@ IGNORED_DIRS = {
     "node_modules",
     "__pycache__",
     "venv",
+    "site-packages",
+    "dist-packages",
     "dist",
     "build",
     "target",
     "out",
     "coverage",
 }
+
+# Hakemistot tunnistetaan myös sisällöstä, koska virtuaaliympäristön nimi voi olla mikä
+# tahansa (esim. "env" tai projektin nimi). Kun tiedosto tai kansio löytyy hakemistosta,
+# koko hakemisto ohitetaan.
+IGNORED_DIR_MARKERS = {
+    "pyvenv.cfg": "Python-virtuaaliympäristö",
+    "conda-meta": "conda-ympäristö",
+    "CACHEDIR.TAG": "välimuistihakemisto",
+}
+
+IGNORE_FILE = ".localragignore"
+
+
+@dataclass
+class IgnoreRules:
+    """Indeksoitavan hakemiston juuressa olevan .localragignore-tiedoston säännöt.
+
+    Rivi per kuvio, #-alkuiset rivit ovat kommentteja. Kuviot ovat fnmatch-muotoisia:
+    - kuvio ilman kauttaviivaa koskee tiedoston tai hakemiston nimeä millä tahansa tasolla
+      (esim. "*.log", "arkisto")
+    - kauttaviivan sisältävä tai sillä alkava kuvio verrataan polkuun juuresta
+      (esim. "vanhat/2019/*" tai "/muistiinpanot.txt")
+    - loppukauttaviiva rajaa kuvion hakemistoihin (esim. "luonnokset/")
+    """
+
+    name_patterns: list[str] = field(default_factory=list)
+    path_patterns: list[str] = field(default_factory=list)
+    dir_name_patterns: list[str] = field(default_factory=list)
+    dir_path_patterns: list[str] = field(default_factory=list)
+
+    @classmethod
+    def load(cls, root: Path) -> "IgnoreRules":
+        rules = cls()
+        file = root / IGNORE_FILE
+        if not file.is_file():
+            return rules
+        for raw in file.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            dir_only = line.endswith("/")
+            pattern = line.strip("/")
+            if not pattern:
+                continue
+            anchored = line.startswith("/") or "/" in pattern
+            if dir_only:
+                (rules.dir_path_patterns if anchored else rules.dir_name_patterns).append(pattern)
+            else:
+                (rules.path_patterns if anchored else rules.name_patterns).append(pattern)
+        return rules
+
+    def _match(self, rel: str, names: list[str], paths: list[str]) -> bool:
+        name = rel.rsplit("/", 1)[-1]
+        return any(fnmatch.fnmatchcase(name, p) for p in names) or any(
+            fnmatch.fnmatchcase(rel, p) for p in paths
+        )
+
+    def ignores_dir(self, rel: str) -> bool:
+        return self._match(
+            rel,
+            self.name_patterns + self.dir_name_patterns,
+            self.path_patterns + self.dir_path_patterns,
+        )
+
+    def ignores_file(self, rel: str) -> bool:
+        return self._match(rel, self.name_patterns, self.path_patterns)
 
 
 @dataclass
@@ -40,12 +109,39 @@ class IndexStats:
     errors: list[tuple[str, str]] = field(default_factory=list)
 
 
+def _dir_marker(path: Path) -> str | None:
+    """Palauttaa syyn, jos hakemisto tunnistetaan sisällöstä ohitettavaksi."""
+    for marker, reason in IGNORED_DIR_MARKERS.items():
+        if (path / marker).exists():
+            return reason
+    return None
+
+
+def _keep_dir(base: Path, name: str, rel_dir: str, rules: IgnoreRules) -> bool:
+    if name.startswith(".") or name in IGNORED_DIRS:
+        return False
+    rel = f"{rel_dir}/{name}" if rel_dir else name
+    if rules.ignores_dir(rel):
+        log.info("Ohitetaan %s (%s)", base / name, IGNORE_FILE)
+        return False
+    reason = _dir_marker(base / name)
+    if reason:
+        log.info("Ohitetaan %s (%s)", base / name, reason)
+        return False
+    return True
+
+
 def iter_files(root: Path) -> Iterator[Path]:
+    rules = IgnoreRules.load(root)
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in IGNORED_DIRS)
+        base = Path(dirpath)
+        rel_dir = base.relative_to(root).as_posix()
+        rel_dir = "" if rel_dir == "." else rel_dir
+        dirnames[:] = sorted(d for d in dirnames if _keep_dir(base, d, rel_dir, rules))
         for name in sorted(filenames):
-            if not name.startswith("."):
-                yield Path(dirpath) / name
+            rel = f"{rel_dir}/{name}" if rel_dir else name
+            if not name.startswith(".") and not rules.ignores_file(rel):
+                yield base / name
 
 
 def file_sha256(path: Path) -> str:
